@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B300 Calculator: GPU Buy vs. Lease Cost per GPU-Hour</title>
+<meta name="description" content="Free NVIDIA B300 calculator: buy vs. lease cost per GPU-hour for HGX B300 8-GPU nodes. Models hardware, deployment, sales tax, ops, financing and resale value against 1-, 2- and 3-year reserved lease rates from public listings.">
+<meta name="keywords" content="B300 calculator, B300 GPU cost, NVIDIA B300 price, HGX B300, B300 buy vs lease, GPU TCO calculator, cost per GPU-hour, B300 rental price, GPU lease vs buy, neocloud pricing, GPU financing, GPU resale value, B300 break-even">
+<meta property="og:type" content="website">
+<meta property="og:title" content="B300 Calculator: GPU Buy vs. Lease Cost per GPU-Hour">
+<meta property="og:description" content="What a B300 GPU-hour really costs. Buy-vs-lease model for HGX B300 nodes with financing, resale value and public lease benchmarks.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0d10'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='15' font-weight='700' fill='%23a3e635' text-anchor='middle'%3E$%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#a3e635">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0d10; --panel: #13161b; --panel2: #1a1e25; --line: #262b34;
+    --text: #e7eaee; --muted: #8b93a1; --accent: #a3e635; --accent-dim: #4d6b1a;
+    --c-node: #a3e635; --c-acc: #38bdf8; --c-tax: #f59e0b; --c-dep: #c084fc; --c-ops: #f472b6; --c-int: #f87171; --c-res: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 Inter, system-ui, sans-serif; }
+  .mono, .num { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  header { padding: 32px 24px 8px; max-width: 1280px; margin: 0 auto; }
+  header .eyebrow { color: var(--accent); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; }
+  header h1 { margin: 6px 0 4px; font-size: 28px; letter-spacing: -.02em; }
+  header p { margin: 0; color: var(--muted); max-width: 760px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 16px 24px 48px; display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } header { padding: 24px 16px 8px; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .controls { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px;
+    max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .controls::-webkit-scrollbar { width: 6px; }
+  .controls::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+  @media (max-width: 900px) { .controls { position: static; max-height: none; overflow: visible; } }
+  .group-title { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 4px 0 -4px; font-weight: 600; }
+  .ctl { display: flex; flex-direction: column; gap: 6px; }
+  .ctl .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .ctl label { font-weight: 500; }
+  .ctl .val { color: var(--accent); font-family: "JetBrains Mono", monospace; font-size: 13px; }
+  .ctl .hint { color: var(--muted); font-size: 12px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=number] { width: 100%; background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 6px 8px; font: 13px "JetBrains Mono", monospace; }
+  .seg { display: flex; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; background: transparent; border: 0; color: var(--muted); padding: 7px 8px; border-radius: 6px; font: 500 13px Inter, sans-serif; cursor: pointer; }
+  .seg button.on { background: var(--accent); color: #0b0d10; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .grid3 label { font-size: 12px; }
+  #benchTable a { color: var(--c-acc); text-decoration: none; font-family: Inter; font-size: 12px; }
+  #benchTable a:hover { text-decoration: underline; }
+  .good { color: var(--accent); } .bad { color: var(--c-int); }
+  .matrix tr.sec td { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-family: Inter; padding-top: 14px; border-bottom: 0; }
+  .matrix td.lbl { font-family: Inter; color: var(--muted); padding-left: 22px; }
+  .verdict { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); font-size: 13px; }
+  .results { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  @media (max-width: 420px) { .kpis { grid-template-columns: 1fr 1fr; } .kpi .v { font-size: 20px; } }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .kpi.hero { border-color: var(--accent-dim); background: linear-gradient(180deg, #18210c, var(--panel)); }
+  .kpi .k { color: var(--muted); font-size: 12px; }
+  .kpi .v { font: 600 24px "JetBrains Mono", monospace; margin-top: 4px; letter-spacing: -.02em; }
+  .kpi.hero .v { color: var(--accent); font-size: 28px; }
+  .kpi .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td { font-family: "JetBrains Mono", monospace; font-size: 13px; }
+  tr.total td { font-weight: 600; border-top: 1px solid var(--muted); }
+  tr.neg td { color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  .matrix td.cell { cursor: pointer; border-radius: 6px; }
+  .matrix td.cell:hover { background: var(--panel2); }
+  .matrix td.sel { outline: 2px solid var(--accent); outline-offset: -2px; color: var(--accent); }
+  .bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; background: var(--panel2); margin: 6px 0 10px; }
+  .bar div { height: 100%; transition: width .25s; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; background: var(--c); vertical-align: 0; }
+  .legend span.dash::before { height: 0; width: 14px; border-top: 2px dashed var(--c); background: none; vertical-align: 3px; }
+  .resid input { width: 72px; text-align: right; }
+  .note { color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .note b { color: var(--text); font-weight: 500; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid #7c5c12; color: #f5c451; margin-left: 6px; vertical-align: 1px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  .be { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 600px) { .be { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Unit economics · NVIDIA HGX B300</div>
+  <h1>What a B300 GPU-hour really costs</h1>
+  <p>Buy-vs-lease model for 8-GPU nodes. Total cost and cost per GPU-hour, with and without sales tax, after hardware, deployment, ops, financing, and resale value — compared to a 1-, 2-, or 3-year lease. Change any input; every number updates.</p>
+</header>
+
+<main>
+  <!-- Controls -->
+  <aside class="card controls" id="controls">
+    <div class="group-title">Configuration</div>
+    <div class="ctl">
+      <label>Networking</label>
+      <div class="seg" id="segIB">
+        <button data-v="1" class="on">With InfiniBand</button>
+        <button data-v="0">Without IB</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label>Holding period</label>
+      <div class="seg" id="segYears">
+        <button data-v="1">1 year</button>
+        <button data-v="2">2 years</button>
+        <button data-v="3" class="on">3 years</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="ctl"><label for="nodes">Nodes</label><input type="number" id="nodes" value="1" min="1" step="1"></div>
+      <div class="ctl"><label for="gpus">GPUs / node</label><input type="number" id="gpus" value="8" min="1" step="1"></div>
+    </div>
+
+    <div class="group-title">Hardware</div>
+    <div class="ctl">
+      <div class="row"><label for="adj">Node price adjustment</label><span class="val" id="adjV"></span></div>
+      <input type="range" id="adj" min="-10" max="10" step="0.5" value="0">
+      <div class="hint" id="adjHint"></div>
+    </div>
+    <div class="ctl">
+      <div class="row"><label for="acc">Accessories (racks, cables, optics)</label><span class="val" id="accV"></span></div>
+      <input type="range" id="acc" min="0" max="12" step="0.05" value="5.85">
+      <div class="hint">Share of node price. Default 5.85% ≈ $35K on a $590K node.</div>
+    </div>
+    <div class="ctl">
+      <div class="row"><label for="dep">Deployment fee</label><span class="val" id="depV"></span></div>
+      <input type="range" id="dep" min="0" max="10" step="0.25" value="5">
+      <div class="hint">Share of all hardware (node + accessories), pre-tax.</div>
+    </div>
+    <div class="ctl">
+      <div class="row"><label for="tax">Sales tax</label><span class="val" id="taxV"></span></div>
+      <input type="range" id="tax" min="0" max="10" step="0.25" value="0">
+      <div class="hint">Applied to hardware only. Services are not taxed.</div>
+    </div>
+
+    <div class="group-title">Operations</div>
+    <div class="ctl">
+      <div class="row"><label for="ops">Ops cost / node / month</label><span class="val" id="opsV"></span></div>
+      <input type="range" id="ops" min="2000" max="12000" step="100" value="5500">
+      <div class="hint">Colo, power, cooling, bandwidth, remote hands.</div>
+    </div>
+    <div class="ctl">
+      <div class="row"><label for="util">Utilization</label><span class="val" id="utilV"></span></div>
+      <input type="range" id="util" min="30" max="100" step="1" value="100">
+      <div class="hint">Share of hours that are billable. 100% = raw cost floor.</div>
+    </div>
+
+    <div class="group-title">Financing</div>
+    <div class="ctl">
+      <div class="row"><label for="apr">Interest rate (APR)</label><span class="val" id="aprV"></span></div>
+      <input type="range" id="apr" min="5" max="12" step="0.25" value="12">
+    </div>
+    <div class="grid2">
+      <div class="ctl">
+        <div class="row"><label for="down">Down payment</label><span class="val" id="downV"></span></div>
+        <input type="range" id="down" min="0" max="100" step="5" value="30">
+      </div>
+      <div class="ctl">
+        <div class="row"><label for="term">Loan term</label><span class="val" id="termV"></span></div>
+        <input type="range" id="term" min="1" max="5" step="1" value="3">
+      </div>
+    </div>
+    <div class="hint">Amortizing loan, monthly payments. On sale, the remaining principal is paid off from the proceeds; only interest counts as cost.</div>
+
+    <div class="group-title">Lease alternative</div>
+    <div class="seg" id="segLease">
+      <button data-v="low">Market low</button>
+      <button data-v="mid" class="on">Market mid</button>
+      <button data-v="high">Market high</button>
+    </div>
+    <div class="grid3">
+      <div class="ctl"><label for="lease1">1-yr $/GPU-hr</label><input type="number" id="lease1" value="6.05" min="0" step="0.05"></div>
+      <div class="ctl"><label for="lease2">2-yr $/GPU-hr</label><input type="number" id="lease2" value="5.30" min="0" step="0.05"></div>
+      <div class="ctl"><label for="lease3">3-yr $/GPU-hr</label><input type="number" id="lease3" value="4.74" min="0" step="0.05"></div>
+    </div>
+    <div class="ctl">
+      <div class="row"><label for="leaseUp">Lease upfront payment</label><span class="val" id="leaseUpV"></span></div>
+      <input type="range" id="leaseUp" min="0" max="100" step="5" value="30">
+      <div class="hint">Share of the total contract paid at signing (non-refundable); the rest is billed monthly. Changes timing only, not $/GPU-hr.</div>
+    </div>
+    <div class="hint">Reserved B300 rate, all-in, from public listings (Oct 2026). Type a vendor quote to override it. A reserved lease bills every hour, so its cost per billable hour = rate ÷ utilization.</div>
+  </aside>
+
+  <!-- Results -->
+  <section class="results">
+    <div class="kpis">
+      <div class="kpi hero"><div class="k">Net $/GPU-hr · incl. sales tax</div><div class="v" id="kHr"></div><div class="s" id="kHrS"></div></div>
+      <div class="kpi"><div class="k">Net $/GPU-hr · pre-tax</div><div class="v" id="kHrPre"></div><div class="s" id="kHrPreS"></div></div>
+      <div class="kpi"><div class="k">Lease equivalent</div><div class="v" id="kLease"></div><div class="s" id="kLeaseS"></div></div>
+      <div class="kpi"><div class="k">Total cost (before resale)</div><div class="v" id="kTotal"></div><div class="s" id="kTotalS"></div></div>
+      <div class="kpi"><div class="k">Residual value recovered</div><div class="v" id="kRes"></div><div class="s" id="kResS"></div></div>
+      <div class="kpi"><div class="k">Net cost of ownership</div><div class="v" id="kNet"></div><div class="s" id="kNetS"></div></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div>
+          <h2>From purchase to lease parity</h2>
+          <p class="sub" id="bridgeSub"></p>
+        </div>
+        <div class="seg" id="segUnit" style="min-width:200px">
+          <button data-v="hr" class="on">$/GPU-hr</button>
+          <button data-v="usd">Total $</button>
+        </div>
+      </div>
+      <div class="scroll"><svg id="bridge" viewBox="0 0 960 384" style="width:100%;min-width:760px;display:block" role="img" aria-label="Bridge chart from node price to net cost compared with lease cost"></svg></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px 24px;flex-wrap:wrap">
+        <div style="flex:1 1 320px">
+          <h2>Equity position over time</h2>
+          <p class="sub" id="cashSub"></p>
+        </div>
+        <div class="ctl" style="flex:0 1 300px;min-width:240px">
+          <div class="row"><label for="price">Income per GPU-hour</label><span class="val" id="priceV"></span></div>
+          <input type="range" id="price" min="5" max="18" step="0.25" value="8">
+          <div class="hint" style="display:flex;justify-content:space-between"><span>$5</span><span>What you charge, per billable GPU-hr</span><span>$18</span></div>
+        </div>
+      </div>
+      <div class="legend" style="margin-bottom:6px">
+        <span style="--c:var(--accent)">Buy equity (cash + node value − loan)</span>
+        <span class="dash" style="--c:var(--accent)">Buy cash (jumps at sale)</span>
+        <span style="--c:var(--c-acc)">Lease (cash = equity, no asset)</span>
+      </div>
+      <div class="scroll"><svg id="cash" viewBox="0 0 960 320" style="width:100%;min-width:640px;display:block" role="img" aria-label="Equity position by month for buy and lease"></svg></div>
+      <div class="kpis" id="cashKpis" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <h2>Buy vs. lease — cost per billable GPU-hour</h2>
+        <div class="seg" id="segView" style="min-width:260px">
+          <button data-v="marginal" class="on">Marginal year</button>
+          <button data-v="cumulative">Cumulative average</button>
+        </div>
+      </div>
+      <p class="sub" id="matrixSub"></p>
+      <div class="scroll">
+        <table class="matrix" id="matrix"></table>
+      </div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+
+    <div class="card">
+      <h2>Lease benchmarks — HGX B300, October 2026</h2>
+      <p class="sub">Nebius, CoreWeave and GMI Cloud do not publish B300 reserved rates. All three send commitment pricing to sales. Their public numbers are below as reference points; the lease baseline comes from providers that publish reserved terms.</p>
+      <div class="scroll">
+        <table id="benchTable">
+          <tr><th>Provider</th><th>Type</th><th>Term</th><th>$/GPU-hr</th><th>Source</th></tr>
+          <tr class="sec"><td colspan="5" style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-family:Inter">Named neoclouds</td></tr>
+          <tr><td style="font-family:Inter">Nebius</td><td style="font-family:Inter">On-demand</td><td>—</td><td>$9.50</td><td><a href="https://nebius.com/prices">nebius.com/prices</a></td></tr>
+          <tr><td style="font-family:Inter">Nebius</td><td style="font-family:Inter">Commitment</td><td>multi-month</td><td>contact sales</td><td style="font-family:Inter;white-space:normal">"Pay less than on-demand rates by reserving…"</td></tr>
+          <tr><td style="font-family:Inter">CoreWeave</td><td style="font-family:Inter">Spot (8-GPU node $35.84/hr)</td><td>—</td><td>$4.48</td><td><a href="https://coreweave.com/pricing">coreweave.com/pricing</a></td></tr>
+          <tr><td style="font-family:Inter">CoreWeave</td><td style="font-family:Inter">On-demand / committed</td><td>—</td><td>contact sales</td><td style="font-family:Inter;white-space:normal">"up to 60% discounts… for committed usage"</td></tr>
+          <tr><td style="font-family:Inter">GMI Cloud</td><td style="font-family:Inter">B300 not listed (B200 from $5.00)</td><td>—</td><td>—</td><td><a href="https://www.gmicloud.ai/pricing">gmicloud.ai/pricing</a></td></tr>
+          <tr class="sec"><td colspan="5" style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-family:Inter">Published reserved rates (feed the baseline)</td></tr>
+          <tr><td style="font-family:Inter">Cyfuture</td><td style="font-family:Inter">Reserved</td><td>1 yr</td><td>$5.51</td><td><a href="https://cyfuture.ai/blog/nvidia-b300-gpu-hourly-price">cyfuture.ai</a></td></tr>
+          <tr><td style="font-family:Inter">TheAI Cloud</td><td style="font-family:Inter">Reserved, whole node</td><td>1 yr</td><td>$6.05</td><td><a href="https://savrn.com/ai-index/pricing/gpus/b300">savrn.com</a></td></tr>
+          <tr><td style="font-family:Inter">DigitalOcean</td><td style="font-family:Inter">Reserved</td><td>1 yr</td><td>$7.94</td><td><a href="https://savrn.com/ai-index/pricing/gpus/b300">savrn.com</a></td></tr>
+          <tr><td style="font-family:Inter">Impossible Cloud (US)</td><td style="font-family:Inter">Reserved, 24 GPUs</td><td>2 yr</td><td>$5.16</td><td><a href="https://savrn.com/ai-index/pricing/gpus/b300">savrn.com</a></td></tr>
+          <tr><td style="font-family:Inter">TheAI Cloud</td><td style="font-family:Inter">Reserved, whole node</td><td>2 yr</td><td>$5.30</td><td><a href="https://savrn.com/ai-index/pricing/gpus/b300">savrn.com</a></td></tr>
+          <tr><td style="font-family:Inter">Impossible Cloud (EU)</td><td style="font-family:Inter">Reserved, 8 GPUs</td><td>2 yr</td><td>$6.53</td><td><a href="https://savrn.com/ai-index/pricing/gpus/b300">savrn.com</a></td></tr>
+          <tr><td style="font-family:Inter">Runware</td><td style="font-family:Inter">Reserved, 30% upfront</td><td>2 yr</td><td>$6.80</td><td><a href="https://runware.ai/compute">runware.ai</a></td></tr>
+          <tr><td style="font-family:Inter">Astra Intellectus (US)</td><td style="font-family:Inter">Reserved, 128 nodes</td><td>3 yr</td><td>$3.65</td><td><a href="https://savrn.com/ai-index/pricing/gpus/b300">savrn.com</a></td></tr>
+          <tr><td style="font-family:Inter">Impossible Cloud (EU)</td><td style="font-family:Inter">Reserved, 8 GPUs</td><td>3 yr</td><td>$4.74</td><td><a href="https://savrn.com/ai-index/pricing/gpus/b300">savrn.com</a></td></tr>
+          <tr><td style="font-family:Inter">Astra Intellectus (MY)</td><td style="font-family:Inter">Reserved, 64 nodes</td><td>3 yr</td><td>$5.75</td><td><a href="https://savrn.com/ai-index/pricing/gpus/b300">savrn.com</a></td></tr>
+        </table>
+      </div>
+      <p class="note" style="margin-top:12px"><b>Presets.</b> Low = cheapest published rate per term ($5.51 / $5.16 / $3.65). Mid = typical rate ($6.05 / $5.30 / $4.74 — the 3-yr figure is the median of 7 listings). High = highest published rate ($7.94 / $6.80 / $5.75). Aggregator rows were not checked against each provider's own page, and large-cluster rates (64–128 nodes) are lower than a 1–4 node deal will get. <b>Get Nebius, CoreWeave and GMI quotes for your node count and enter them above.</b></p>
+    </div>
+
+    <div class="card">
+      <h2 id="bdTitle">Cost breakdown</h2>
+      <p class="sub" id="bdSub"></p>
+      <div class="bar" id="bar"></div>
+      <div class="legend" id="legend"></div>
+      <div class="scroll" style="margin-top:14px">
+        <table id="bdTable"></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Break-even rental price</h2>
+      <p class="sub">Price per GPU-hour you must charge to recover net cost, by utilization (selected scenario).</p>
+      <div class="be" id="be"></div>
+    </div>
+
+    <div class="card">
+      <h2>Residual value assumptions <span class="tag">Estimate · unverified</span></h2>
+      <p class="sub">Resale value at end of year, as % of the node's pre-tax purchase price. Edit to match a vendor quote.</p>
+      <div class="scroll">
+        <table class="resid" id="residTable"></table>
+      </div>
+      <p class="note" style="margin-top:12px">
+        <b>Basis.</b> B300 has no used-market history yet, so these defaults follow the H100 / A100 pattern: about 30% value loss in year 1, then about 15–20 points per year as the next generation ships and rental rates fall. IB nodes keep slightly more value because training buyers need the fabric; non-IB nodes sell into the inference market, which has more supply. Accessories and deployment have zero resale value in this model. <b>Check these numbers with a reseller or buy-back quote before you use them for a decision.</b>
+      </p>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>How the model works</summary>
+        <div class="note" style="margin-top:10px">
+          <p><b>Hardware</b> = node price × (1 + adjustment) + accessories (% of node).</p>
+          <p><b>Capex</b> = hardware + sales tax (on hardware) + deployment fee (% of hardware).</p>
+          <p><b>Ops</b> = monthly ops × 12 × years.</p>
+          <p><b>Interest</b> = interest paid during the holding period on an amortizing loan for capex × (1 − down payment).</p>
+          <p><b>Total cost</b> = capex + ops + interest. <b>Net cost</b> = total cost − residual value.</p>
+          <p><b>GPU-hours</b> = nodes × GPUs/node × 8,760 × years × utilization.</p>
+          <p><b>Net cost / GPU-hour</b> = net cost ÷ GPU-hours. Not included: cost of equity, income tax, depreciation tax shield, software licenses, staff.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<script>
+const BASE = { 1: 650000, 0: 590000 };
+const RESID = { 1: [70, 52, 38], 0: [65, 47, 33] };   // % of node price at end of Y1/Y2/Y3
+const COLORS = { node: "var(--c-node)", acc: "var(--c-acc)", tax: "var(--c-tax)", dep: "var(--c-dep)", ops: "var(--c-ops)", int: "var(--c-int)" };
+const LABELS = { node: "Node hardware", acc: "Accessories", tax: "Sales tax", dep: "Deployment", ops: "Operations", int: "Interest" };
+
+const state = { ib: 1, years: 3, unit: "hr", view: "marginal" };
+const $ = id => document.getElementById(id);
+const usd = (v, d = 0) => (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const usdK = v => Math.abs(v) >= 1e6 ? usd(v / 1e6, 2) + "M" : usd(v / 1e3, Math.abs(v) < 1e4 && Math.abs(v) >= 50 ? 1 : 0) + "K";
+const pct = (v, d = 1) => v.toFixed(d).replace(/\.0+$/, "") + "%";
+
+function inputs() {
+  return {
+    nodes: Math.max(1, +$("nodes").value || 1),
+    gpus: Math.max(1, +$("gpus").value || 8),
+    adj: +$("adj").value / 100,
+    acc: +$("acc").value / 100,
+    dep: +$("dep").value / 100,
+    tax: +$("tax").value / 100,
+    ops: +$("ops").value,
+    util: +$("util").value / 100,
+    apr: +$("apr").value / 100,
+    finPct: 1 - +$("down").value / 100,
+    leaseUp: +$("leaseUp").value / 100,
+    term: +$("term").value,
+    price: +$("price").value,
+    lease: [+$("lease1").value || 0, +$("lease2").value || 0, +$("lease3").value || 0],
+  };
+}
+
+// Same scenario with sales tax removed (tax also drops out of the financed amount).
+function preTax(p, ib, years) { return model({ ...p, tax: 0 }, ib, years); }
+const leaseHr = (p, years) => p.lease[years - 1] / p.util;
+
+// Marginal cost of year y alone: extra net cost of holding y years instead of y−1
+// (that year's ops + interest + resale value lost), divided by that year's billable GPU-hours.
+function marginalHr(p, ib, y, fn = model) {
+  const a = fn(p, ib, y);
+  if (y === 1) return a.hr;
+  const b = fn(p, ib, y - 1);
+  return (a.net - b.net) / (a.gpuHours / y * p.util);
+}
+
+function interestPaid(principal, apr, termYears, holdYears) {
+  if (principal <= 0 || apr <= 0) return 0;
+  const r = apr / 12, n = termYears * 12;
+  const pmt = principal * r / (1 - Math.pow(1 + r, -n));
+  let bal = principal, paid = 0;
+  for (let m = 0; m < Math.min(holdYears * 12, n); m++) {
+    const i = bal * r; paid += i; bal -= (pmt - i);
+  }
+  return paid;
+}
+
+function model(p, ib, years) {
+  const node = BASE[ib] * (1 + p.adj);
+  const acc = node * p.acc;
+  const hw = node + acc;
+  const tax = hw * p.tax;
+  const dep = hw * p.dep;
+  const capex = hw + tax + dep;
+  const ops = p.ops * 12 * years;
+  const int = interestPaid(capex * p.finPct, p.apr, p.term, years);
+  const total = capex + ops + int;
+  const residPct = (+document.querySelector(`[data-r="${ib}-${years}"]`)?.value || RESID[ib][years - 1]) / 100;
+  const resid = node * residPct;
+  const net = total - resid;
+  const hours = p.gpus * 8760 * years;
+  const N = p.nodes;
+  return {
+    parts: { node: node * N, acc: acc * N, tax: tax * N, dep: dep * N, ops: ops * N, int: int * N },
+    capex: capex * N, total: total * N, resid: resid * N, residPct, net: net * N,
+    gpuHours: hours * N, hrGross: total / (hours * p.util), hr: net / (hours * p.util), hrRaw: net / hours,
+  };
+}
+
+function renderResidTable() {
+  let h = `<tr><th>Configuration</th><th>End of Y1</th><th>End of Y2</th><th>End of Y3</th></tr>`;
+  for (const ib of [1, 0]) {
+    h += `<tr><td>${ib ? "With InfiniBand" : "Without IB"}</td>`;
+    for (let y = 1; y <= 3; y++) h += `<td><input type="number" min="0" max="100" step="1" data-r="${ib}-${y}" value="${RESID[ib][y - 1]}"> %</td>`;
+    h += `</tr>`;
+  }
+  $("residTable").innerHTML = h;
+  $("residTable").querySelectorAll("input").forEach(el => el.addEventListener("input", render));
+}
+
+function render() {
+  const p = inputs();
+  // control labels
+  const adjPct = +$("adj").value;
+  $("adjV").textContent = (adjPct > 0 ? "+" : "") + pct(adjPct);
+  $("adjHint").textContent = `IB node ${usdK(BASE[1] * (1 + p.adj))} · non-IB node ${usdK(BASE[0] * (1 + p.adj))} (base $650K / $590K)`;
+  $("accV").textContent = `${pct(p.acc * 100, 2)} · ${usdK(BASE[state.ib] * (1 + p.adj) * p.acc)}`;
+  $("depV").textContent = pct(p.dep * 100, 2);
+  $("taxV").textContent = pct(p.tax * 100, 2);
+  $("opsV").textContent = usd(p.ops);
+  $("utilV").textContent = pct(p.util * 100, 0);
+  $("aprV").textContent = pct(p.apr * 100, 2);
+  $("priceV").textContent = usd(p.price, 2);
+  $("downV").textContent = pct((1 - p.finPct) * 100, 0);
+  $("leaseUpV").textContent = pct(p.leaseUp * 100, 0);
+  $("termV").textContent = p.term + (p.term > 1 ? " yrs" : " yr");
+
+  const m = model(p, state.ib, state.years);
+  const cfg = `${state.ib ? "IB" : "non-IB"} · ${state.years}-yr hold · ${p.nodes} node${p.nodes > 1 ? "s" : ""} × ${p.gpus} GPUs`;
+  const mp = preTax(p, state.ib, state.years);
+  const lh = leaseHr(p, state.years);
+  $("kHr").textContent = usd(m.hr, 2);
+  $("kHrS").textContent = `${state.years}-yr average at ${pct(p.util * 100, 0)} util` +
+    (state.years > 1 ? ` · year ${state.years} alone: ${usd(marginalHr(p, state.ib, state.years), 2)}` : ` · ${usd(m.hrGross, 2)} before resale`);
+  $("kHrPre").textContent = usd(mp.hr, 2);
+  $("kHrPreS").textContent = `tax adds ${usd(m.hr - mp.hr, 3)}/GPU-hr`;
+  $("kLease").textContent = usd(lh, 2);
+  const save = (lh - m.hr) / lh * 100;
+  $("kLeaseS").innerHTML = `${state.years}-yr lease · buy is <span class="${save >= 0 ? "good" : "bad"}">${save >= 0 ? pct(save, 0) + " cheaper" : pct(-save, 0) + " dearer"}</span>`;
+  $("kTotal").textContent = usdK(m.total);
+  $("kTotalS").textContent = `capex ${usdK(m.capex)} + ops + interest`;
+  $("kRes").textContent = usdK(m.resid);
+  $("kResS").textContent = `${pct(m.residPct * 100, 0)} of node price at end of Y${state.years}`;
+  $("kNet").textContent = usdK(m.net);
+  $("kNetS").textContent = `${(m.gpuHours * p.util).toLocaleString("en-US", { maximumFractionDigits: 0 })} billable GPU-hrs`;
+
+  // matrix
+  const Y = [1, 2, 3];
+  const marg = state.view === "marginal";
+  const row = (label, cells) => `<tr><td class="lbl">${label}</td>${cells.join("")}</tr>`;
+  const buyHr = (ib, y, fn = model) => marg ? marginalHr(p, ib, y, fn) : fn(p, ib, y).hr;
+  const yrHrs = p.nodes * p.gpus * 8760 * p.util;
+  let mh = marg
+    ? `<tr><th>$/billable GPU-hr</th><th>Year 1<br><span style="font-size:11px">months 1–12</span></th><th>Year 2<br><span style="font-size:11px">months 13–24</span></th><th>Year 3<br><span style="font-size:11px">months 25–36</span></th></tr>`
+    : `<tr><th>$/billable GPU-hr</th><th>1-year hold</th><th>2-year hold</th><th>3-year hold</th></tr>`;
+  mh += marg
+    ? row("Lease, 1-yr rate (rent this year)", Y.map(() => `<td>${usd(leaseHr(p, 1), 2)}</td>`))
+    : row("Lease (same term)", Y.map(y => `<td>${usd(leaseHr(p, y), 2)}</td>`));
+  for (const ib of [1, 0]) {
+    mh += `<tr class="sec"><td colspan="4">Buy · ${ib ? "with InfiniBand" : "without IB"}</td></tr>`;
+    mh += row("Incl. sales tax", Y.map(y => {
+      const sel = ib === state.ib && y === state.years ? " sel" : "";
+      return `<td class="cell${sel}" data-ib="${ib}" data-y="${y}">${usd(buyHr(ib, y), 2)}</td>`;
+    }));
+    mh += row("Pre-tax", Y.map(y => `<td>${usd(buyHr(ib, y, preTax), 2)}</td>`));
+    mh += row(marg ? "Savings vs. renting that year" : "Savings vs. lease (incl. tax)", Y.map(y => {
+      const d = leaseHr(p, marg ? 1 : y) - buyHr(ib, y);
+      const tot = d * yrHrs * (marg ? 1 : y);
+      return `<td class="${d >= 0 ? "good" : "bad"}">${usd(d, 2)}<br><span style="font-size:11px;opacity:.75">${usdK(tot)} ${marg ? "that year" : "total"}</span></td>`;
+    }));
+  }
+  $("matrix").innerHTML = mh;
+  $("matrixSub").textContent = marg
+    ? "What each extra year costs on its own: that year's ops + interest + the resale value lost by selling 12 months later, ÷ that year's GPU-hours. Year 1 also carries all capex and the first resale drop. Compare each year to renting one year at the 1-yr lease rate."
+    : "Average over the whole hold, net of resale value. Each hold period is compared to a lease of the same term. Click a buy cell to inspect it.";
+
+  // verdict for the selected scenario
+  const totSave = (lh - m.hr) * m.gpuHours * p.util;
+  $("verdict").innerHTML = `<b>${cfg}:</b> buying costs ${usd(m.hr, 2)}/GPU-hr incl. tax (${usd(mp.hr, 2)} pre-tax) vs. ${usd(lh, 2)} for a ${state.years}-yr lease. ` +
+    (totSave >= 0 ? `Buying saves <span class="good">${usdK(totSave)}</span> over the term.` : `Leasing saves <span class="bad">${usdK(-totSave)}</span> over the term.`) +
+    ` Break-even lease rate: ${usd(m.hrRaw, 2)}/GPU-hr. A lease below that is cheaper than buying. Utilization does not move this point, because both options pay for idle hours.`;
+  $("matrix").querySelectorAll("td.cell").forEach(td => td.onclick = () => {
+    state.ib = +td.dataset.ib; state.years = +td.dataset.y; syncSegs(); render();
+  });
+
+  // breakdown
+  $("bdTitle").textContent = "Cost breakdown";
+  $("bdSub").textContent = cfg;
+  const keys = Object.keys(m.parts);
+  $("bar").innerHTML = keys.map(k => `<div title="${LABELS[k]} ${usd(m.parts[k])}" style="width:${m.parts[k] / m.total * 100}%;background:${COLORS[k]}"></div>`).join("");
+  $("legend").innerHTML = keys.map(k => `<span style="--c:${COLORS[k]}">${LABELS[k]} ${pct(m.parts[k] / m.total * 100)}</span>`).join("");
+  const hrs = m.gpuHours * p.util;
+  let bt = `<tr><th>Item</th><th>Total</th><th>Per node</th><th>$/GPU-hr</th><th>Share</th></tr>`;
+  for (const k of keys) bt += `<tr><td style="font-family:Inter">${LABELS[k]}</td><td>${usd(m.parts[k])}</td><td>${usd(m.parts[k] / p.nodes)}</td><td>${usd(m.parts[k] / hrs, 3)}</td><td>${pct(m.parts[k] / m.total * 100)}</td></tr>`;
+  bt += `<tr class="total"><td style="font-family:Inter">Total cost</td><td>${usd(m.total)}</td><td>${usd(m.total / p.nodes)}</td><td>${usd(m.total / hrs, 3)}</td><td>100%</td></tr>`;
+  bt += `<tr class="neg"><td style="font-family:Inter">Less residual value</td><td>${usd(-m.resid)}</td><td>${usd(-m.resid / p.nodes)}</td><td>${usd(-m.resid / hrs, 3)}</td><td></td></tr>`;
+  bt += `<tr class="total"><td style="font-family:Inter">Net cost</td><td>${usd(m.net)}</td><td>${usd(m.net / p.nodes)}</td><td>${usd(m.net / hrs, 3)}</td><td></td></tr>`;
+  $("bdTable").innerHTML = bt;
+
+  renderBridge(p, m, cfg);
+  renderCash(p, m, cfg);
+
+  // break-even
+  $("be").innerHTML = [100, 80, 60].map(u => `<div class="kpi"><div class="k">${u}% utilization</div><div class="v">${usd(m.hrRaw / (u / 100), 2)}</div><div class="s">per GPU-hour</div></div>`).join("");
+}
+
+// Bridge: Buy (day 0) → Run (holding period) → Exit (resale) → Compare (lease of the same term)
+function renderBridge(p, m, cfg) {
+  const hrs = m.gpuHours * p.util;
+  const perHr = state.unit === "hr";
+  const f = v => perHr ? v / hrs : v;
+  const fmt = v => perHr ? usd(v, 2) : usdK(v);
+  const leaseTot = p.lease[state.years - 1] * m.gpuHours;
+  const save = leaseTot - m.net;
+  const P = m.parts, mo = state.years * 12;
+
+  // kind: "step" floats on the running total, "sum" is a full bar from zero
+  const steps = [
+    { ph: 0, kind: "step", label: "Node", note: state.ib ? "with IB" : "no IB", v: P.node, c: COLORS.node },
+    { ph: 0, kind: "step", label: "Accessories", note: pct(p.acc * 100, 2) + " of node", v: P.acc, c: COLORS.acc },
+    { ph: 0, kind: "step", label: "Sales tax", note: pct(p.tax * 100, 2) + " of HW", v: P.tax, c: COLORS.tax },
+    { ph: 0, kind: "step", label: "Deployment", note: pct(p.dep * 100, 2) + " of HW", v: P.dep, c: COLORS.dep },
+    { ph: 0, kind: "sum", label: "Capex", note: "day 0", v: m.capex, c: "#cbd5e1" },
+    { ph: 1, kind: "step", label: "Operations", note: `${usd(p.ops / 1000, 1)}K × ${mo} mo`, v: P.ops, c: COLORS.ops },
+    { ph: 1, kind: "step", label: "Interest", note: `${pct(p.apr * 100, 2)} APR`, v: P.int, c: COLORS.int },
+    { ph: 1, kind: "sum", label: "Total cost", note: `${state.years}-yr hold`, v: m.total, c: "#cbd5e1" },
+    { ph: 2, kind: "step", label: "Resale", note: pct(m.residPct * 100, 0) + " of node", v: -m.resid, c: "var(--c-res)" },
+    { ph: 2, kind: "sum", label: "Net cost", note: "buy", v: m.net, c: "var(--accent)" },
+    { ph: 3, kind: "step", label: save >= 0 ? "Buy saves" : "Lease saves", note: pct(Math.abs(save) / leaseTot * 100, 0) + " of lease", v: save, c: save >= 0 ? "var(--accent-dim)" : "#7f1d1d" },
+    { ph: 3, kind: "sum", label: "Lease", note: `${usd(p.lease[state.years - 1], 2)} × hrs`, v: leaseTot, c: "var(--c-acc)" },
+  ];
+
+  const W = 960, L = 56, R = 12, top = 78, bot = 340;
+  const n = steps.length, slot = (W - L - R) / n, bw = slot * 0.62;
+  let run = 0;
+  steps.forEach(s => {
+    if (s.kind === "sum") { s.y0 = 0; s.y1 = s.v; run = s.v; }
+    else { s.y0 = run; s.y1 = run + s.v; run = s.y1; }
+  });
+  const max = Math.max(...steps.map(s => Math.max(s.y0, s.y1))) * 1.08;
+  const y = v => bot - (v / max) * (bot - top);
+  const x = i => L + i * slot + (slot - bw) / 2;
+
+  let g = "";
+  // gridlines + axis
+  for (let t = 0; t <= 4; t++) {
+    const v = max / 4 * t, yy = y(v);
+    g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width="1"/>`;
+    g += `<text x="${L - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="JetBrains Mono">${fmt(f(v))}</text>`;
+  }
+  // phase bands (the flow layer)
+  const PH = [["1 · Buy", "day 0"], ["2 · Run", `${state.years} yr`], ["3 · Exit", "sell node"], ["4 · Compare", `${state.years}-yr lease`]];
+  PH.forEach((ph, k) => {
+    const idx = steps.map((s, i) => s.ph === k ? i : -1).filter(i => i >= 0);
+    const x0 = L + idx[0] * slot + 4, x1 = L + (idx[idx.length - 1] + 1) * slot - 4;
+    g += `<rect x="${x0}" y="14" width="${x1 - x0}" height="40" rx="8" fill="var(--panel2)" stroke="var(--line)"/>`;
+    g += `<text x="${(x0 + x1) / 2}" y="31" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)" font-family="Inter">${ph[0]}</text>`;
+    g += `<text x="${(x0 + x1) / 2}" y="46" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="Inter">${ph[1]}</text>`;
+    if (k < PH.length - 1) {
+      const ax = x1 + 4;
+      g += `<path d="M${ax - 7} 28 L${ax + 1} 34 L${ax - 7} 40" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+    g += `<line x1="${x0}" x2="${x0}" y1="58" y2="${bot}" stroke="var(--line)" stroke-dasharray="2 4"/>`;
+  });
+  // bars, connectors, labels
+  steps.forEach((s, i) => {
+    const hi = Math.max(s.y0, s.y1), lo = Math.min(s.y0, s.y1);
+    const yt = y(hi), h = Math.max(1.5, y(lo) - y(hi)), xx = x(i);
+    g += `<rect x="${xx}" y="${yt}" width="${bw}" height="${h}" rx="3" fill="${s.c}"${s.kind === "sum" ? "" : ' opacity=".92"'}><title>${s.label}: ${fmt(f(s.v))}</title></rect>`;
+    const sign = s.kind === "step" && i > 0 ? (s.v >= 0 ? "+" : "−") : "";
+    g += `<text x="${xx + bw / 2}" y="${yt - 6}" text-anchor="middle" font-size="11.5" font-weight="${s.kind === "sum" ? 600 : 400}" fill="var(--text)" font-family="JetBrains Mono">${sign}${fmt(f(Math.abs(s.v)))}</text>`;
+    g += `<text x="${xx + bw / 2}" y="${bot + 18}" text-anchor="middle" font-size="12" font-weight="${s.kind === "sum" ? 600 : 500}" fill="var(--text)" font-family="Inter">${s.label}</text>`;
+    g += `<text x="${xx + bw / 2}" y="${bot + 34}" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="Inter">${s.note}</text>`;
+    if (i < n - 1) {
+      const next = steps[i + 1];
+      const level = next.kind === "sum" ? s.y1 : next.y0;   // connector carries the running total forward
+      g += `<line x1="${xx + bw}" x2="${x(i + 1)}" y1="${y(level)}" y2="${y(level)}" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1"/>`;
+    }
+  });
+  g += `<line x1="${L}" x2="${W - R}" y1="${bot}" y2="${bot}" stroke="var(--muted)"/>`;
+  $("bridge").innerHTML = g;
+  $("bridgeSub").textContent = `${cfg} · ${perHr ? `per billable GPU-hour at ${pct(p.util * 100, 0)} utilization` : "total dollars"}`;
+}
+
+// Monthly cumulative cash, all nodes. Buy: down payment at month 0, then loan payment + ops each month,
+// resale minus remaining loan balance at exit. Lease: reserved rate on every hour. Both earn income on billable hours.
+function cashSeries(p, m) {
+  const N = p.nodes, M = state.years * 12;
+  const capex = m.capex / N, fin = capex * p.finPct, r = p.apr / 12, n = p.term * 12;
+  const pmt = fin > 0 ? (r > 0 ? fin * r / (1 - Math.pow(1 + r, -n)) : fin / n) : 0;
+  const hrsMo = p.gpus * 8760 / 12;
+  const income = p.price * hrsMo * p.util;
+  const leaseMo = p.lease[state.years - 1] * hrsMo;
+  // Node market value: 100% at purchase, then the residual anchors at M12/M24/M36, linear in between.
+  const node = m.parts.node / N;
+  const anchors = [1, ...[1, 2, 3].map(yy => (+document.querySelector(`[data-r="${state.ib}-${yy}"]`)?.value || RESID[state.ib][yy - 1]) / 100)];
+  const value = mo => { const k = Math.min(2, Math.floor(mo / 12)), t = (mo - k * 12) / 12; return node * (anchors[k] + (anchors[k + 1] - anchors[k]) * t); };
+  // Equity = cumulative cash + node market value − loan balance owed
+  const leaseUpfront = leaseMo * M * p.leaseUp;
+  let bal = fin, cb = -(capex - fin), cl = -leaseUpfront;
+  const eq = mo => (cb + value(mo) - Math.max(0, bal)) * N;
+  const buy = [[0, eq(0)]], lease = [[0, cl * N]], buyCash = [[0, cb * N]];
+  for (let mo = 1; mo <= M; mo++) {
+    if (mo <= n && bal > 0) { const i = bal * r; bal -= (pmt - i); cb -= pmt; }
+    cb += income - p.ops; cl += income - leaseMo * (1 - p.leaseUp);
+    buy.push([mo, eq(mo)]); lease.push([mo, cl * N]); buyCash.push([mo, cb * N]);
+  }
+  buyCash.push([M, (cb + value(M) - Math.max(0, bal)) * N]);   // sell node, pay off loan
+  return { buy, lease, buyCash, M, income: income * N, pmt: pmt * N, ops: p.ops * N, leaseMo: leaseMo * (1 - p.leaseUp) * N,
+    leaseUpfront: leaseUpfront * N, down: (capex - fin) * N, day0: buy[0][1] };
+}
+
+function stats(series) {
+  let min = 0, minIdx = 0, be = null;
+  series.forEach(([, v], i) => { if (v < min) { min = v; minIdx = i; } });
+  if (min < 0) for (let i = minIdx + 1; i < series.length; i++) if (series[i][1] >= 0) { be = series[i][0]; break; }
+  return { min, minIdx, be, end: series[series.length - 1][1], last: series[series.length - 1][0] };
+}
+
+function renderCash(p, m, cfg) {
+  const s = cashSeries(p, m);
+  const W = 960, H = 320, L = 64, R = 70, T = 18, B = 280;
+  const all = [...s.buy, ...s.lease, ...s.buyCash].map(d => d[1]);
+  let lo = Math.min(0, ...all), hi = Math.max(0, ...all);
+  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  const x = mo => L + mo / s.M * (W - L - R);
+  const y = v => B - (v - lo) / (hi - lo) * (B - T);
+  let g = "";
+  for (let t = 0; t <= 4; t++) {
+    const v = lo + (hi - lo) / 4 * t;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`;
+    g += `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="JetBrains Mono">${usdK(v)}</text>`;
+  }
+  for (let mo = 0; mo <= s.M; mo += s.M > 12 ? 6 : 3) {
+    g += `<text x="${x(mo)}" y="${B + 18}" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="JetBrains Mono">${mo === 0 ? "M0" : "M" + mo}</text>`;
+    if (mo % 12 === 0 && mo > 0) g += `<line x1="${x(mo)}" x2="${x(mo)}" y1="${T}" y2="${B}" stroke="var(--line)" stroke-dasharray="2 4"/>`;
+  }
+  // burn zone shading below zero
+  g += `<rect x="${L}" y="${y(0)}" width="${W - L - R}" height="${Math.max(0, B - y(0))}" fill="#f87171" opacity=".05"/>`;
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)"/>`;
+  g += `<text x="${W - R + 6}" y="${y(0) + 4}" font-size="11" fill="var(--muted)" font-family="Inter">$0</text>`;
+  const path = d => d.map(([mo, v], i) => `${i ? "L" : "M"}${x(mo).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  // buy cash: dashed, drops with each payment, jumps at exit when the node is sold
+  g += `<path d="${path(s.buyCash)}" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-dasharray="5 4" opacity=".8" stroke-linejoin="round"/>`;
+  const bc = stats(s.buyCash), bcPre = s.buyCash[s.buyCash.length - 2];
+  if (bc.min < 0) {
+    const at = s.buyCash[bc.minIdx], right = at[0] > s.M * 0.7;
+    g += `<circle cx="${x(at[0])}" cy="${y(at[1])}" r="3.5" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>`;
+    if (bc.minIdx > 0) g += `<text x="${x(at[0]) + (right ? -8 : 8)}" y="${y(at[1]) + 16}" text-anchor="${right ? "end" : "start"}" font-size="11" fill="var(--accent)" opacity=".85" font-family="JetBrains Mono">cash low ${usdK(bc.min)}</text>`;
+  }
+  const bcEnd = s.buyCash[s.buyCash.length - 1][1];
+  g += `<text x="${x(s.M) - 6}" y="${(y(bcPre[1]) + y(bcEnd)) / 2 + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)" font-family="Inter">sale +${usdK(bcEnd - bcPre[1])}</text>`;
+  const lines = [["lease", s.lease, "var(--c-acc)"], ["buy", s.buy, "var(--accent)"]];
+  for (const [k, d, c] of lines) {
+    g += `<path d="${path(d)}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    const st = stats(d), end = d[d.length - 1];
+    if (st.min < 0) {
+      const at = d[st.minIdx], right = at[0] > s.M * 0.7;
+      g += `<circle cx="${x(at[0])}" cy="${y(at[1])}" r="4" fill="${c}"/>`;
+      if (st.minIdx > 0) g += `<text x="${x(at[0]) + (right ? -8 : 8)}" y="${y(at[1]) + 16}" text-anchor="${right ? "end" : "start"}" font-size="11" fill="${c}" font-family="JetBrains Mono">low ${usdK(st.min)}</text>`;
+    }
+    if (st.be) g += `<circle cx="${x(st.be)}" cy="${y(0)}" r="4" fill="var(--bg)" stroke="${c}" stroke-width="2"/>`;
+    g += `<text x="${x(end[0]) + 6}" y="${y(end[1]) + (k === "buy" ? -6 : 14)}" font-size="11.5" font-weight="600" fill="${c}" font-family="JetBrains Mono">${usdK(end[1])}</text>`;
+  }
+  $("cash").innerHTML = g;
+
+  const b = stats(s.buy), l = stats(s.lease);
+  const beTxt = st => st.min >= 0 ? "never below $0" : st.be == null ? "not within term" : `month ${st.be}`;
+  $("cashSub").textContent = `${cfg} · ${usd(p.price, 2)}/GPU-hr at ${pct(p.util * 100, 0)} utilization = ${usdK(s.income)}/mo revenue. Buy equity = cash to date + node market value − loan balance.`;
+  $("cashKpis").innerHTML = [
+    ["Buy · lowest equity", b.min, `${usdK(s.day0)} on day 0 (sunk costs) · back to $0: ${beTxt(b)}`],
+    ["Buy · lowest cash", bc.min, `${usdK(s.down)} down · cash back to $0: ${beTxt(bc)}`],
+    ["Buy · equity at exit", b.end, `= cash after resale ${usdK(m.resid)} and loan payoff`],
+    ["Lease · lowest equity", l.min, `${usdK(s.leaseUpfront)} upfront · back to $0: ${beTxt(l)}`],
+    ["Lease · equity at exit", l.end, `${usdK(s.income - s.leaseMo)}/mo net after upfront`],
+  ].map(([k, v, sub]) => `<div class="kpi"><div class="k">${k}</div><div class="v ${v >= 0 ? "good" : "bad"}" style="font-size:20px">${usdK(v)}</div><div class="s">${sub}</div></div>`).join("");
+}
+
+function syncSegs() {
+  document.querySelectorAll("#segIB button").forEach(b => b.classList.toggle("on", +b.dataset.v === state.ib));
+  document.querySelectorAll("#segYears button").forEach(b => b.classList.toggle("on", +b.dataset.v === state.years));
+}
+document.querySelectorAll("#segIB button").forEach(b => b.onclick = () => { state.ib = +b.dataset.v; syncSegs(); render(); });
+document.querySelectorAll("#segYears button").forEach(b => b.onclick = () => { state.years = +b.dataset.v; syncSegs(); render(); });
+document.querySelectorAll("#controls input, #price").forEach(el => el.addEventListener("input", render));
+
+document.querySelectorAll("#segView button").forEach(b => b.onclick = () => {
+  state.view = b.dataset.v;
+  document.querySelectorAll("#segView button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+document.querySelectorAll("#segUnit button").forEach(b => b.onclick = () => {
+  state.unit = b.dataset.v;
+  document.querySelectorAll("#segUnit button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+
+const LEASE_PRESETS = { low: [5.51, 5.16, 3.65], mid: [6.05, 5.30, 4.74], high: [7.94, 6.80, 5.75] };
+document.querySelectorAll("#segLease button").forEach(b => b.onclick = () => {
+  LEASE_PRESETS[b.dataset.v].forEach((v, i) => $("lease" + (i + 1)).value = v.toFixed(2));
+  document.querySelectorAll("#segLease button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+["lease1", "lease2", "lease3"].forEach(id => $(id).addEventListener("input", () =>
+  document.querySelectorAll("#segLease button").forEach(x => x.classList.remove("on"))));
+
+renderResidTable();
+render();
+</script>
+</body>
+</html>
